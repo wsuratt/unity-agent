@@ -1,6 +1,6 @@
 # Unity Agent CLI
 
-An AI-powered command-line tool for Unity 2D game development. Think "Windsurf/Cursor but Unity-aware" - it understands your Unity project structure, existing code, and assets, then generates GameObjects, C# scripts, and mechanics based on natural language descriptions.
+An AI-powered command-line tool for Unity 2D game development. Think "Claude Code but Unity-aware" - it understands your Unity project structure, existing code, and assets, then generates GameObjects, C# scripts, and mechanics based on natural language descriptions.
 
 ## Features
 
