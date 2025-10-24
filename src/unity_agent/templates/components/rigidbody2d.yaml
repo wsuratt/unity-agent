@@ -1,0 +1,19 @@
+# Rigidbody2D component preset
+# Use this as a reference for generating Rigidbody2D components
+
+type: Rigidbody2D
+properties:
+  bodyType: Dynamic  # Dynamic, Kinematic, or Static
+  simulated: true
+  useAutoMass: false
+  mass: 1.0
+  linearDrag: 0.0
+  angularDrag: 0.05
+  gravityScale: 1.0
+  collisionDetection: Discrete  # Discrete or Continuous
+  sleepingMode: StartAwake
+  interpolate: None  # None, Interpolate, or Extrapolate
+  constraints:
+    freezePositionX: false
+    freezePositionY: false
+    freezeRotationZ: false

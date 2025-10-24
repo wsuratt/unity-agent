@@ -1,0 +1,93 @@
+using UnityEngine;
+
+/// <summary>
+/// Makes an object collectable when player touches it (mobile-optimized)
+/// </summary>
+public class TouchCollectable : MonoBehaviour
+{
+    [SerializeField] private string playerTag = "Player";
+    [SerializeField] private int collectValue = 1;
+    [SerializeField] private AudioClip collectSound;
+    [SerializeField] private ParticleSystem collectEffect;
+    [SerializeField] private bool destroyOnCollect = true;
+    [SerializeField] private float collectRadius = 1f; // Touch collection radius
+    
+    private AudioSource audioSource;
+    private bool collected = false;
+    
+    void Start()
+    {
+        audioSource = GetComponent<AudioSource>();
+    }
+    
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!collected && other.CompareTag(playerTag))
+        {
+            Collect(other.gameObject);
+        }
+    }
+    
+    void Update()
+    {
+        // Allow touch collection on mobile
+        if (collected) return;
+        
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            
+            if (touch.phase == TouchPhase.Began)
+            {
+                Vector2 touchPos = Camera.main.ScreenToWorldPoint(touch.position);
+                float distance = Vector2.Distance(touchPos, transform.position);
+                
+                if (distance <= collectRadius)
+                {
+                    Collect(GameObject.FindGameObjectWithTag(playerTag));
+                }
+            }
+        }
+    }
+    
+    private void Collect(GameObject player)
+    {
+        if (collected) return;
+        collected = true;
+        
+        // Play sound effect
+        if (audioSource != null && collectSound != null)
+        {
+            AudioSource.PlayClipAtPoint(collectSound, transform.position);
+        }
+        
+        // Play particle effect
+        if (collectEffect != null)
+        {
+            Instantiate(collectEffect, transform.position, Quaternion.identity);
+        }
+        
+        // Add to player's inventory/score
+        Debug.Log($"Collected {gameObject.name} worth {collectValue}");
+        
+        // TODO: Add to player inventory or score system
+        // Example: player.GetComponent<Inventory>().AddItem(collectValue);
+        
+        // Destroy or disable this object
+        if (destroyOnCollect)
+        {
+            Destroy(gameObject);
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
+    }
+    
+    void OnDrawGizmosSelected()
+    {
+        // Visualize touch collection radius
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, collectRadius);
+    }
+}

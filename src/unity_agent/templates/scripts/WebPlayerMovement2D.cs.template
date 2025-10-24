@@ -1,0 +1,113 @@
+using UnityEngine;
+
+/// <summary>
+/// Handles 2D player movement for WebGL with both keyboard and touch support
+/// </summary>
+public class WebPlayerMovement2D : MonoBehaviour
+{
+    [Header("Movement Settings")]
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float jumpForce = 10f;
+    
+    [Header("Ground Check")]
+    [SerializeField] private LayerMask groundLayer;
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private float groundCheckRadius = 0.2f;
+    
+    [Header("Touch Settings")]
+    [SerializeField] private bool enableTouchControls = true;
+    [SerializeField] private float touchZoneWidth = 0.3f; // 30% of screen width for left/right
+    
+    private Rigidbody2D rb;
+    private bool isGrounded;
+    
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        if (rb == null)
+        {
+            Debug.LogError("WebPlayerMovement2D requires a Rigidbody2D component!");
+        }
+    }
+    
+    void Update()
+    {
+        // Check if grounded
+        if (groundCheck != null)
+        {
+            isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        }
+        
+        HandleInput();
+    }
+    
+    void HandleInput()
+    {
+        float moveX = 0f;
+        bool jumpPressed = false;
+        
+        // Keyboard input (primary for WebGL desktop)
+        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
+        {
+            moveX = -1f;
+        }
+        else if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
+        {
+            moveX = 1f;
+        }
+        
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
+        {
+            jumpPressed = true;
+        }
+        
+        // Touch input fallback for mobile browsers
+        if (enableTouchControls && Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            Vector2 touchPos = touch.position;
+            
+            float screenWidth = Screen.width;
+            float leftZone = screenWidth * touchZoneWidth;
+            float rightZone = screenWidth * (1f - touchZoneWidth);
+            
+            if (touch.phase == TouchPhase.Began || touch.phase == TouchPhase.Stationary || touch.phase == TouchPhase.Moved)
+            {
+                // Left side = move left
+                if (touchPos.x < leftZone)
+                {
+                    moveX = -1f;
+                }
+                // Right side = move right
+                else if (touchPos.x > rightZone)
+                {
+                    moveX = 1f;
+                }
+                // Middle = jump
+                else
+                {
+                    jumpPressed = true;
+                }
+            }
+        }
+        
+        // Apply movement
+        rb.velocity = new Vector2(moveX * moveSpeed, rb.velocity.y);
+        
+        // Jump
+        if (jumpPressed && isGrounded)
+        {
+            rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+        }
+    }
+    
+    void OnDrawGizmosSelected()
+    {
+        // Visualize ground check
+        if (groundCheck != null)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        }
+    }
+}

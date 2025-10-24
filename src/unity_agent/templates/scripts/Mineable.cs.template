@@ -1,0 +1,70 @@
+using UnityEngine;
+
+/// <summary>
+/// Makes an object mineable/destructible when clicked
+/// </summary>
+public class Mineable : MonoBehaviour
+{
+    [SerializeField] private int durability = 3;
+    [SerializeField] private GameObject dropPrefab;
+    [SerializeField] private int dropAmount = 1;
+    [SerializeField] private AudioClip mineSound;
+    [SerializeField] private ParticleSystem destroyEffect;
+    
+    private int currentDurability;
+    private AudioSource audioSource;
+    
+    void Start()
+    {
+        currentDurability = durability;
+        audioSource = GetComponent<AudioSource>();
+    }
+    
+    /// <summary>
+    /// Call this when the object is mined/hit
+    /// </summary>
+    public void Mine()
+    {
+        currentDurability--;
+        
+        // Play sound effect
+        if (audioSource != null && mineSound != null)
+        {
+            audioSource.PlayOneShot(mineSound);
+        }
+        
+        // Check if destroyed
+        if (currentDurability <= 0)
+        {
+            OnDestroyed();
+        }
+    }
+    
+    private void OnDestroyed()
+    {
+        // Spawn drops
+        if (dropPrefab != null)
+        {
+            for (int i = 0; i < dropAmount; i++)
+            {
+                Vector2 dropPos = (Vector2)transform.position + Random.insideUnitCircle * 0.5f;
+                Instantiate(dropPrefab, dropPos, Quaternion.identity);
+            }
+        }
+        
+        // Play destroy effect
+        if (destroyEffect != null)
+        {
+            Instantiate(destroyEffect, transform.position, Quaternion.identity);
+        }
+        
+        // Destroy this object
+        Destroy(gameObject);
+    }
+    
+    void OnMouseDown()
+    {
+        // Simple click to mine (can be replaced with other input systems)
+        Mine();
+    }
+}

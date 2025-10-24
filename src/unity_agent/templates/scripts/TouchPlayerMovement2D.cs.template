@@ -1,0 +1,132 @@
+using UnityEngine;
+
+/// <summary>
+/// Handles 2D player movement with touch input for mobile
+/// </summary>
+public class TouchPlayerMovement2D : MonoBehaviour
+{
+    [Header("Movement Settings")]
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float jumpForce = 10f;
+    
+    [Header("Touch Controls")]
+    [SerializeField] private float touchMoveThreshold = 50f; // Minimum swipe distance
+    [SerializeField] private bool useVirtualJoystick = false;
+    
+    [Header("Ground Check")]
+    [SerializeField] private LayerMask groundLayer;
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private float groundCheckRadius = 0.2f;
+    
+    private Rigidbody2D rb;
+    private bool isGrounded;
+    private Vector2 touchStartPos;
+    private Vector2 touchCurrentPos;
+    private bool isTouching = false;
+    
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        if (rb == null)
+        {
+            Debug.LogError("TouchPlayerMovement2D requires a Rigidbody2D component!");
+        }
+    }
+    
+    void Update()
+    {
+        // Check if grounded
+        if (groundCheck != null)
+        {
+            isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        }
+        
+        HandleTouchInput();
+    }
+    
+    void HandleTouchInput()
+    {
+        if (useVirtualJoystick)
+        {
+            // If using a virtual joystick, that script will handle movement
+            return;
+        }
+        
+        // Touch input handling
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            
+            switch (touch.phase)
+            {
+                case TouchPhase.Began:
+                    touchStartPos = touch.position;
+                    isTouching = true;
+                    break;
+                    
+                case TouchPhase.Moved:
+                case TouchPhase.Stationary:
+                    if (isTouching)
+                    {
+                        touchCurrentPos = touch.position;
+                        Vector2 swipeDelta = touchCurrentPos - touchStartPos;
+                        
+                        // Horizontal movement
+                        if (Mathf.Abs(swipeDelta.x) > touchMoveThreshold)
+                        {
+                            float direction = Mathf.Sign(swipeDelta.x);
+                            rb.velocity = new Vector2(direction * moveSpeed, rb.velocity.y);
+                        }
+                        
+                        // Jump on upward swipe
+                        if (swipeDelta.y > touchMoveThreshold && isGrounded)
+                        {
+                            Jump();
+                            touchStartPos = touchCurrentPos; // Reset to prevent multiple jumps
+                        }
+                    }
+                    break;
+                    
+                case TouchPhase.Ended:
+                case TouchPhase.Canceled:
+                    isTouching = false;
+                    // Stop horizontal movement when touch ends
+                    rb.velocity = new Vector2(0, rb.velocity.y);
+                    break;
+            }
+        }
+        else
+        {
+            // No touch - stop moving
+            if (!useVirtualJoystick)
+            {
+                rb.velocity = new Vector2(0, rb.velocity.y);
+            }
+        }
+    }
+    
+    public void Jump()
+    {
+        if (isGrounded)
+        {
+            rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+        }
+    }
+    
+    /// <summary>
+    /// Call this from UI buttons or virtual joystick
+    /// </summary>
+    public void Move(float direction)
+    {
+        rb.velocity = new Vector2(direction * moveSpeed, rb.velocity.y);
+    }
+    
+    void OnDrawGizmosSelected()
+    {
+        if (groundCheck != null)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        }
+    }
+}

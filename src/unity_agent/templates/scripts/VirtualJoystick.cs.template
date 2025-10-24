@@ -1,0 +1,101 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+
+/// <summary>
+/// Virtual joystick for mobile touch controls
+/// Attach to a UI Canvas element
+/// </summary>
+public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
+{
+    [Header("Joystick Settings")]
+    [SerializeField] private RectTransform joystickBackground;
+    [SerializeField] private RectTransform joystickHandle;
+    [SerializeField] private float handleRange = 50f;
+    [SerializeField] private float deadZone = 0.1f;
+    
+    [Header("Output")]
+    public Vector2 InputDirection { get; private set; }
+    
+    private Vector2 joystickCenter;
+    private bool isTouching = false;
+    
+    void Start()
+    {
+        if (joystickBackground == null || joystickHandle == null)
+        {
+            Debug.LogError("VirtualJoystick: Missing background or handle references!");
+            enabled = false;
+            return;
+        }
+        
+        // Set initial position
+        joystickCenter = joystickBackground.position;
+        ResetJoystick();
+    }
+    
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        isTouching = true;
+        joystickCenter = joystickBackground.position;
+    }
+    
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (!isTouching) return;
+        
+        // Calculate direction from center
+        Vector2 direction = eventData.position - joystickCenter;
+        
+        // Clamp to handle range
+        float distance = direction.magnitude;
+        direction = direction.normalized;
+        
+        if (distance > handleRange)
+        {
+            distance = handleRange;
+        }
+        
+        // Update handle position
+        joystickHandle.position = joystickCenter + direction * distance;
+        
+        // Calculate input direction (normalized)
+        float normalizedDistance = distance / handleRange;
+        
+        // Apply dead zone
+        if (normalizedDistance < deadZone)
+        {
+            InputDirection = Vector2.zero;
+        }
+        else
+        {
+            InputDirection = direction * normalizedDistance;
+        }
+    }
+    
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        isTouching = false;
+        ResetJoystick();
+    }
+    
+    private void ResetJoystick()
+    {
+        InputDirection = Vector2.zero;
+        
+        if (joystickHandle != null)
+        {
+            joystickHandle.localPosition = Vector3.zero;
+        }
+    }
+    
+    /// <summary>
+    /// Get horizontal input (-1 to 1)
+    /// </summary>
+    public float Horizontal => InputDirection.x;
+    
+    /// <summary>
+    /// Get vertical input (-1 to 1)
+    /// </summary>
+    public float Vertical => InputDirection.y;
+}

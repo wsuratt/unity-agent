@@ -1,0 +1,58 @@
+using UnityEngine;
+
+/// <summary>
+/// Makes an object collectible when player touches it
+/// </summary>
+public class Collectible : MonoBehaviour
+{
+    [SerializeField] private string playerTag = "Player";
+    [SerializeField] private int collectValue = 1;
+    [SerializeField] private AudioClip collectSound;
+    [SerializeField] private ParticleSystem collectEffect;
+    [SerializeField] private bool destroyOnCollect = true;
+    
+    private AudioSource audioSource;
+    
+    void Start()
+    {
+        audioSource = GetComponent<AudioSource>();
+    }
+    
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag(playerTag))
+        {
+            Collect(other.gameObject);
+        }
+    }
+    
+    private void Collect(GameObject player)
+    {
+        // Play sound effect
+        if (audioSource != null && collectSound != null)
+        {
+            AudioSource.PlayClipAtPoint(collectSound, transform.position);
+        }
+        
+        // Play particle effect
+        if (collectEffect != null)
+        {
+            Instantiate(collectEffect, transform.position, Quaternion.identity);
+        }
+        
+        // Add to player's inventory/score
+        // You can implement your own collection logic here
+        // Example: player.GetComponent<Inventory>().AddItem(collectValue);
+        Debug.Log($"Collected {gameObject.name} worth {collectValue}");
+        
+        // Destroy or disable this object
+        if (destroyOnCollect)
+        {
+            Destroy(gameObject);
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
+    }
+}
